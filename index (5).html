@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
+<title>المصوّر</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:#000;color:#fff;font:15px system-ui,sans-serif;overflow:hidden;user-select:none}
+#app{display:flex;flex-direction:column;height:100%}
+button{font:inherit;color:#fff;background:none;border:0;padding:8px 12px}
+#top{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px}
+#stage{flex:1;position:relative;min-height:0;display:flex;align-items:center;justify-content:center}
+canvas{max-width:100%;max-height:100%;touch-action:none}
+#tip{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#0009;border-radius:20px;padding:5px 14px;white-space:nowrap;max-width:94%;overflow:hidden;font-size:14px}
+#chips{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:#0007;border-radius:30px;padding:4px;direction:ltr}
+#chips button{width:40px;height:40px;border-radius:50%;padding:0;font-size:13px}
+#chips button[aria-pressed=true]{background:#000b;color:#ffcc33;font-weight:700}
+#modes{display:flex;gap:4px;overflow-x:auto;justify-content:safe center;padding:8px;flex:none}
+#modes button{flex:none}#modes button[aria-pressed=true]{color:#ffcc33;font-weight:700}
+#bar{display:flex;direction:ltr;align-items:center;justify-content:space-around;padding:6px 0 calc(env(safe-area-inset-bottom) + 16px)}
+#thumb,#flip{width:52px;height:52px;border-radius:50%;background:#222;padding:0;overflow:hidden;font-size:24px}
+#thumb img{width:100%;height:100%;object-fit:cover}
+#shot{width:76px;height:76px;border-radius:50%;background:#fff;border:4px solid #000;box-shadow:0 0 0 4px #fff;padding:0}
+#shot:active{transform:scale(.9)}
+#start,#done,#guide{position:fixed;inset:0;background:#000;padding:24px;overflow:auto;z-index:2}
+#start,#done{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;line-height:1.7}
+#done img{max-width:100%;max-height:70%}
+#guide{line-height:1.8}#guide h3{color:#ffcc33;margin:18px 0 4px}
+.btn{color:#111;background:#ffcc33;border-radius:22px;padding:10px 22px;text-decoration:none}
+#flash{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="app">
+ <div id="top"><button id="learn">دليل التصوير</button><button id="rescan">↻ لقطة تانية</button></div>
+ <div id="stage"><canvas id="view"></canvas><div id="tip">ثبّت الموبايل…</div><div id="chips"></div></div>
+ <div id="modes"></div>
+ <div id="bar"><button id="thumb" aria-label="آخر صورة"></button><button id="shot" aria-label="صوّر"></button><button id="flip" aria-label="قلب الكاميرا">⟲</button></div>
+</div>
+<div id="flash"></div>
+<div id="start"><h1>المصوّر</h1><p>وجّه الموبايل وثبّته ثانية، وهيختارلك أحسن لقطة ويثبّت الفريم.<br>دوس على الفريم يقرّبلك، وصوّر.</p><button id="go" class="btn">افتح الكاميرا</button><p id="err"></p></div>
+<div id="guide" hidden><button id="close" class="btn">إغلاق</button><h3>قواعد التكوين</h3><ul><li>قاعدة الأثلاث: حط أهم حاجة على تقاطع خطوط الشبكة.</li><li>سيب مساحة قدام اتجاه نظرة الشخص أو حركته.</li><li>استخدم الخطوط (طريق، سور، شط) توصّل العين للموضوع.</li><li>الإطار الطبيعي: صوّر من خلال باب أو شباك أو فروع شجر.</li><li>التماثل والانعكاس يليق معاهم إن الموضوع في النص.</li><li>المساحة الفاضية حوالين الموضوع بتبرزه.</li><li>راجع أطراف الكادر قبل ما تصور، ومتقطعش إيد أو رجل.</li><li>التلت أشخاص أو عناصر غالبًا شكلهم أحلى من اتنين.</li></ul><h3>الإضاءة</h3><ul><li>الساعة الذهبية (بعد الشروق وقبل الغروب) أنعم وأدفى إضاءة.</li><li>بعد الغروب بشوية (الساعة الزرقا) ممتازة لصور المدينة.</li><li>الضهر: ادخل في الضل عشان الظلال القاسية.</li><li>النور من الجنب بيبيّن التفاصيل والملمس.</li><li>النور من ورا: يا تعمل سلويت، يا تنوّر الوش.</li><li>بلاش فلاش الموبايل لو فيه مصدر نور تاني.</li></ul><h3>البورتريه</h3><ul><li>خلي الكاميرا على مستوى العين أو أعلى سنة.</li><li>العين على الخط العلوي للشبكة.</li><li>ابعد الشخص عن الخلفية واستخدم زوم 2x بدل ما تقرّب أوي.</li><li>متقطعش عند المفاصل (ركبة، كوع، رقبة).</li><li>اتأكد مفيش عمود أو شجرة طالعة من راسه.</li></ul><h3>المناظر</h3><ul><li>اختار خط الأفق على التلت: سما حلوة يبقى الأفق تحت.</li><li>حط حاجة قريبة في المقدمة عشان العمق.</li><li>خلي الأفق مستقيم.</li></ul><h3>الأكل والمنتجات</h3><ul><li>صوّر من فوق للأطباق المسطحة، وبزاوية 45 للأكواب والساندوتشات.</li><li>نور شباك من الجنب أحسن حاجة.</li><li>خلفية هادية، وشيل أي حاجة ملهاش لازمة.</li></ul><h3>الليل والمعمار</h3><ul><li>بالليل اسند الموبايل وثبّت إيدك بعد ما تدوس.</li><li>دوّر على مصادر نور في الكادر.</li><li>في المباني خلي الموبايل رأسي عشان الخطوط متميلش.</li><li>صوّر من ركن عشان يبان العمق.</li></ul><h3>تقنيات عامة</h3><ul><li>امسح العدسة قبل ما تصور.</li><li>دوس على الموضوع في كاميرا الموبايل عشان تظبط الفوكس.</li><li>الزوم الرقمي بيقلل الجودة: لو تقدر تقرّب برجلك أحسن.</li><li>جرّب ارتفاعات وزوايا مختلفة قبل ما تقرر.</li><li>صوّر كذا لقطة واختار أحسنها.</li></ul></div>
+<div id="done" hidden><img id="photo" alt="الصورة"><a class="btn" id="save" download="photo.jpg">حفظ الصورة</a><button id="back">رجوع للكاميرا</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" defer></script>
+<script>
+
+const $=id=>document.getElementById(id), cv=$('view'), ctx=cv.getContext('2d');
+const video=document.createElement('video'); video.playsInline=true; video.muted=true;
+const small=document.createElement('canvas'), sctx=small.getContext('2d',{willReadFrequently:true});
+let stream,facing='environment',running=false,roll=null,mode=0,model=null,busy=false,objects=[],ideas=[],target=null,drag=null,lastScan=0,lum=128,lockedLabel='';
+const view={x:0,y:0,s:1};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const MODES=[
+ {n:'تلقائي',h:'دوس على فريم، أو ارسم واحد بصباعك'},
+ {n:'بورتريه',h:'العين على الخط العلوي، والخلفية هادية، وزوم 2x أحسن للوش'},
+ {n:'منظر',h:'الأفق على التلت، وحط حاجة قريبة في المقدمة'},
+ {n:'أكل',h:'نور من الجنب، وجرّب من فوق أو بزاوية 45'},
+ {n:'ليل',h:'اسند إيدك وثبّت الموبايل لحظة بعد التصوير'},
+ {n:'معمار',h:'خلي الموبايل مستقيم، ودوّر على التماثل والخطوط'}];
+MODES.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m.n;b.onclick=()=>{mode=i;rescan();say(m.h)};$('modes').append(b)});
+function mark(){[...$('modes').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===mode))}
+mark();
+const NAMES={person:'شخص',cat:'قطة',dog:'كلب',bird:'طائر',car:'عربية',motorcycle:'موتوسيكل',bicycle:'عجلة',boat:'مركب',horse:'حصان',chair:'كرسي',couch:'كنبة','potted plant':'زرع',cup:'كوباية',bottle:'زجاجة',bowl:'طبق',cake:'تورتة',pizza:'بيتزا',sandwich:'ساندوتش',book:'كتاب',laptop:'لابتوب','cell phone':'موبايل',clock:'ساعة',vase:'فازة'};
+
+// real camera zoom (up to 2.5x) when the browser exposes it; the rest is cropped
+let track=null,caps=null,hw=1,asked=1,zbusy=false;
+const base=()=>caps.min>=10?caps.min:1;
+function setupZoom(){
+  track=stream.getVideoTracks()[0];const c=track.getCapabilities?track.getCapabilities():{};
+  caps=c.zoom&&c.zoom.max>(c.zoom.min>=10?c.zoom.min:1)?c.zoom:null;hw=asked=1;
+  if(caps)track.applyConstraints({advanced:[{zoom:base()}]}).catch(()=>{});
+}
+function driveZoom(t){
+  if(!caps||zbusy)return;
+  // the lens zooms around the centre only, so never cut off part of the target
+  const reach=Math.max(.5-t.x,t.x+t.s-.5,.5-t.y,t.y+t.s-.5);
+  const want=Math.round(clamp(.5/reach,1,Math.min(2.5,caps.max/base()))*10)/10;
+  if(want===asked)return;asked=want;zbusy=true;
+  track.applyConstraints({advanced:[{zoom:want*base()}]}).then(()=>hw=want).catch(()=>caps=null).finally(()=>zbusy=false);
+}
+// view is in un-zoomed frame coordinates; convert to the current camera frame
+function cropNow(){const s=Math.min(1,view.s*hw);return{s,x:clamp(.5+(view.x-.5)*hw,0,1-s),y:clamp(.5+(view.y-.5)*hw,0,1-s)}}
+async function open(){
+  stream&&stream.getTracks().forEach(t=>t.stop());
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1920},height:{ideal:1440}},audio:false});
+  video.srcObject=stream;await video.play();setupZoom();rescan();
+}
+$('go').onclick=async()=>{
+  try{
+    if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{});
+    document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{});
+    await open();$('start').hidden=true;if(!running){running=true;requestAnimationFrame(loop)}
+    if(window.cocoSsd)cocoSsd.load().then(m=>model=m).catch(()=>{});
+  }catch(e){$('err').textContent='الكاميرا ما فتحتش. افتح الرابط من Chrome ووافق على الإذن. ('+e.name+')'}
+};
+addEventListener('deviceorientation',e=>{
+  if(e.beta==null)return;
+  const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180,ux=-Math.cos(b)*Math.sin(g),uy=Math.sin(b);
+  if(Math.hypot(ux,uy)<.4){roll=null;return}
+  const d=Math.atan2(ux,uy)*180/Math.PI;roll=((d+45)%90+90)%90-45;
+});
+
+// how much each pixel stands out: colour distance from the average + edges
+function saliency(){
+  const W=96,H=Math.max(1,Math.round(96*video.videoHeight/video.videoWidth));small.width=W;small.height=H;
+  sctx.drawImage(video,0,0,W,H);const d=sctx.getImageData(0,0,W,H).data;
+  let r=0,g=0,b=0;const n=W*H;for(let i=0;i<n;i++){r+=d[i*4];g+=d[i*4+1];b+=d[i*4+2]}r/=n;g/=n;b/=n;
+  lum=.299*r+.587*g+.114*b;
+  const L=i=>.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2],m=new Float32Array(n);
+  for(let y=0;y<H-1;y++)for(let x=0;x<W-1;x++){const i=y*W+x;
+    m[i]=Math.hypot(d[i*4]-r,d[i*4+1]-g,d[i*4+2]-b)*.6+Math.abs(L(i)-L(i+1))+Math.abs(L(i)-L(i+W))}
+  let mean=0;for(const v of m)mean+=v;mean/=n;
+  for(let i=0;i<n;i++)m[i]=Math.max(0,m[i]-mean);
+  return{m,W,H};
+}
+// frame a detected object by the rules of thirds, keeping it whole
+function frameFor(o){
+  let s=clamp(Math.max(o.w,o.h)*(mode===2?2.2:1.35),.34,.95);
+  const cx=o.x+o.w/2,person=o.cls==='person';
+  const fy=person?o.y+o.h*.18:o.y+o.h/2;
+  let x=cx-s*(mode===5||s<o.w*1.8?.5:(cx<.5?1/3:2/3)), y=fy-s*(person?1/3:.5);
+  if(o.w<=s)x=clamp(x,o.x+o.w-s,o.x); if(o.h<=s)y=clamp(y,o.y+o.h-s,o.y);
+  return{x:clamp(x,0,1-s),y:clamp(y,0,1-s),s,label:NAMES[o.cls]||'العنصر ده'};
+}
+// otherwise try many frames and keep the ones that hold the interesting parts near a third
+function frameScan(){
+  const{m,W,H}=saliency(),I=new Float64Array((W+1)*(H+1));
+  for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=m[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+row}}
+  const sum=(x,y,w,h)=>{const a=Math.round(x*W),b=Math.round(y*H),c=Math.round((x+w)*W),d=Math.round((y+h)*H),k=W+1;return I[d*k+c]-I[b*k+c]-I[d*k+a]+I[b*k+a]};
+  const total=sum(0,0,1,1);if(total<W*H*2)return[];
+  const list=[],sizes=mode===2?[.8,.65]:[.65,.5,.38];
+  for(const s of sizes)for(let j=0;j<=8;j++)for(let i=0;i<=8;i++){
+    const x=(1-s)*i/8,y=(1-s)*j/8,inside=sum(x,y,s,s);
+    let third=0;for(const tx of[1/3,2/3])for(const ty of[1/3,2/3])third=Math.max(third,sum(x+s*(tx-.13),y+s*(ty-.13),s*.26,s*.26));
+    if(mode===5)third=sum(x+s*.3,y+s*.3,s*.4,s*.4)*.7;
+    const e=.05,cut=inside-sum(x+s*e,y+s*e,s*(1-2*e),s*(1-2*e));
+    const score=(inside/total)*(inside/total)/s+third/total-cut/total*.8;
+    list.push({x,y,s,score,label:'تكوين مقترح'});
+  }
+  return list.sort((a,b)=>b.score-a.score);
+}
+const overlap=(a,b)=>{const w=Math.min(a.x+a.s,b.x+b.s)-Math.max(a.x,b.x),h=Math.min(a.y+a.s,b.y+b.s)-Math.max(a.y,b.y);return w>0&&h>0?w*h/Math.min(a.s*a.s,b.s*b.s):0};
+let pick=null,thumbPrev=null,lockThumb=null,stillSince=0,movedSince=0,scanning=false,shown=0,note='',noteUntil=0,prevT=0;
+function say(t){note=t;noteUntil=performance.now()+3500}
+function rescan(){target=null;pick=null;ideas=[];objects=[];lockThumb=null;stillSince=0;movedSince=0;shown=0}
+const tiny=document.createElement('canvas');tiny.width=32;tiny.height=32;const tctx=tiny.getContext('2d',{willReadFrequently:true});
+function thumbNow(){tctx.drawImage(video,0,0,32,32);const d=tctx.getImageData(0,0,32,32).data,o=new Float32Array(1024);let m=0;
+  for(let i=0;i<1024;i++){o[i]=(d[i*4]+d[i*4+1]+d[i*4+2])/3;m+=o[i]}m/=1024;for(let i=0;i<1024;i++)o[i]-=m;return o}
+const diff=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);return s/a.length};
+async function choose(){
+  scanning=true;const at=thumbNow(),m=mode;let found=[];
+  if(model){try{const vw=video.videoWidth,vh=video.videoHeight,r=await model.detect(video,8,.5);
+    found=r.map(p=>({cls:p.class,x:p.bbox[0]/vw,y:p.bbox[1]/vh,w:p.bbox[2]/vw,h:p.bbox[3]/vh}))
+      .sort((a,b)=>(b.cls==='person')-(a.cls==='person')||b.w*b.h-a.w*a.h)}catch(e){}}
+  const scanned=frameScan();
+  // drop the result if the user moved, zoomed or changed mode while we were looking
+  if(!target&&m===mode&&diff(at,thumbNow())<26){pick=found.length?frameFor(found[0]):scanned[0]||null;lockThumb=at;ideas=pick?[pick]:[]}
+  scanning=false;
+}
+function watch(now){
+  if(target)return;
+  const t=thumbNow(),step=thumbPrev?diff(t,thumbPrev):99;thumbPrev=t;
+  if(lockThumb){
+    if(diff(t,lockThumb)>28){movedSince=movedSince||now;if(now-movedSince>1000)rescan()}else movedSince=0;
+  }else if(step<14){stillSince=stillSince||now;if(now-stillSince>500&&!scanning)choose()}
+  else stillSince=0;
+}
+function loop(now){
+  requestAnimationFrame(loop);
+  if(!video.videoWidth||!$('done').hidden||!$('guide').hidden)return;
+  const vw=video.videoWidth,vh=video.videoHeight,mirror=facing==='user';
+  const sc=Math.min(1,1440/Math.max(vw,vh)),W=Math.round(vw*sc),H=Math.round(vh*sc);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  if(now-lastScan>200){lastScan=now;watch(now);saliency()}
+  const t=target||{x:0,y:0,s:1},dt=Math.min(50,now-(prevT||now));prevT=now;
+  const a=1-Math.exp(-dt/110);for(const k of['x','y','s'])view[k]+=(t[k]-view[k])*a;
+  view.x=clamp(view.x,0,1-view.s);view.y=clamp(view.y,0,1-view.s);
+  driveZoom(t);const k=cropNow();
+  ctx.save();if(mirror){ctx.translate(W,0);ctx.scale(-1,1)}
+  ctx.drawImage(video,k.x*vw,k.y*vh,k.s*vw,k.s*vh,0,0,W,H);ctx.restore();
+  const u=Math.min(W,H)/100;
+  ctx.lineWidth=u*.2;ctx.strokeStyle='rgba(255,255,255,.3)';ctx.beginPath();
+  for(const q of[1/3,2/3]){ctx.moveTo(W*q,0);ctx.lineTo(W*q,H);ctx.moveTo(0,H*q);ctx.lineTo(W,H*q)}ctx.stroke();
+  shown=pick&&!target?Math.min(1,shown+dt/250):0;
+  if(shown){
+    const x=(mirror?1-pick.x-pick.s:pick.x)*W,y=pick.y*H,w=pick.s*W,h=pick.s*H,l=Math.min(w,h)*.18;
+    ctx.globalAlpha=shown;ctx.strokeStyle='#ffcc33';ctx.lineWidth=u*1.1;ctx.lineCap='round';ctx.beginPath();
+    for(const[cx,cy,dx,dy]of[[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]]){ctx.moveTo(cx+dx*l,cy);ctx.lineTo(cx,cy);ctx.lineTo(cx,cy+dy*l)}
+    ctx.stroke();ctx.globalAlpha=1;
+  }
+  if(drag){ctx.lineWidth=u*.8;ctx.strokeStyle='#ffcc33';ctx.strokeRect(drag.x0*W,drag.y0*H,(drag.x1-drag.x0)*W,(drag.y1-drag.y0)*H)}
+  let msg;
+  if(now<noteUntil)msg=note;
+  else if(roll!=null&&Math.abs(roll)>3)msg=roll>0?'لف الموبايل يمين ↻':'لف الموبايل شمال ↺';
+  else if(lum<55&&mode!==4)msg='الإضاءة ضعيفة';
+  else if(lum>215)msg='النور قوي أوي';
+  else if(target)msg=lockedLabel+' — صوّر ✅';
+  else if(pick)msg='دوس على الفريم ('+pick.label+')';
+  else msg=lockThumb?'مفيش لقطة واضحة، جرّب زاوية تانية':'ثبّت الموبايل…';
+  if($('tip').textContent!==msg)$('tip').textContent=msg;
+  const z=1/(target||view).s;
+  [...$('chips').children].forEach(b=>{const v=+b.dataset.z,on=Math.abs(z-v)<.15;b.setAttribute('aria-pressed',on);b.textContent=v+'x'});
+  if(![1,2,2.5].some(v=>Math.abs(z-v)<.15)){const b=$('chips').children[z<1.6?0:z<2.3?1:2];b.setAttribute('aria-pressed',true);b.textContent=z.toFixed(1)+'x'}
+}
+// manual zoom: slider or two fingers
+function setZoom(z){
+  z=clamp(z,1,4);
+  if(z<=1.02){target=null;return}
+  const s=1/z,cx=view.x+view.s/2,cy=view.y+view.s/2;
+  target={x:clamp(cx-s/2,0,1-s),y:clamp(cy-s/2,0,1-s),s};lockedLabel='زوم يدوي';
+}
+for(const z of[1,2,2.5]){const b=document.createElement('button');b.dataset.z=z;b.textContent=z+'x';b.onclick=()=>setZoom(z);$('chips').append(b)}
+const fingers=new Map();let pinch=null;
+const spread=()=>{const[a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
+cv.addEventListener('pointerdown',e=>{fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size===2){drag=null;pinch={d:spread(),z:1/view.s}}});
+cv.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&fingers.size===2)setZoom(pinch.z*spread()/pinch.d)});
+for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{fingers.delete(e.pointerId);if(fingers.size<2)pinch=null});
+const pt=e=>{const r=cv.getBoundingClientRect();return{x:clamp((e.clientX-r.left)/r.width,0,1),y:clamp((e.clientY-r.top)/r.height,0,1)}};
+cv.onpointerdown=e=>{if(fingers.size>1){drag=null;return}cv.setPointerCapture(e.pointerId);const p=pt(e);drag={x0:p.x,y0:p.y,x1:p.x,y1:p.y}};
+cv.onpointermove=e=>{if(drag){const p=pt(e);drag.x1=p.x;drag.y1=p.y}};
+cv.onpointercancel=()=>drag=null;
+cv.onpointerup=()=>{
+  if(!drag)return;const d=drag;drag=null;const mirror=facing==='user';
+  let x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1);const y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1);
+  if(mirror)[x0,x1]=[1-x1,1-x0];
+  if(x1-x0<.05&&y1-y0<.05){
+    if(target)return;
+    const hit=ideas.filter(f=>x0>=f.x&&x0<=f.x+f.s&&y0>=f.y&&y0<=f.y+f.s).sort((a,b)=>a.s-b.s)[0];
+    if(hit){target={x:hit.x,y:hit.y,s:hit.s};lockedLabel=hit.label}
+    return;
+  }
+  const s=clamp(Math.max(x1-x0,y1-y0)*view.s,.25,1),cx=view.x+(x0+x1)/2*view.s,cy=view.y+(y0+y1)/2*view.s;
+  target={x:clamp(cx-s/2,0,1-s),y:clamp(cy-s/2,0,1-s),s};lockedLabel='الفريم بتاعك';
+};
+$('shot').onclick=()=>{
+  if(!video.videoWidth)return;const c=document.createElement('canvas'),vw=video.videoWidth,vh=video.videoHeight;
+  const k=cropNow();c.width=Math.round(vw*k.s);c.height=Math.round(vh*k.s);const x=c.getContext('2d');
+  if(facing==='user'){x.translate(c.width,0);x.scale(-1,1)}
+  x.drawImage(video,k.x*vw,k.y*vh,c.width,c.height,0,0,c.width,c.height);
+  const url=c.toDataURL('image/jpeg',.95);$('photo').src=url;$('save').href=url;
+  const i=new Image();i.src=url;i.alt='';$('thumb').replaceChildren(i);
+  $('flash').animate([{opacity:.8},{opacity:0}],180);say('اتصورت، افتحها من الدايرة عشان تحفظها');
+};
+$('thumb').onclick=()=>{if($('photo').getAttribute('src'))$('done').hidden=false};
+$('back').onclick=()=>$('done').hidden=true;
+$('rescan').onclick=rescan;
+$('flip').onclick=()=>{facing=facing==='user'?'environment':'user';open().catch(()=>{facing='environment';open()})};
+$('learn').onclick=()=>$('guide').hidden=false;
+$('close').onclick=()=>$('guide').hidden=true;
+</script></body></html>
